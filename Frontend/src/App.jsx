@@ -6,6 +6,7 @@ import Columns from "./components/Columns.jsx";
 import Explore from "./components/Explore.jsx";
 import DataTable from "./components/DataTable.jsx";
 import AskAI from "./components/AskAI.jsx";
+import Review from "./components/Review.jsx";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -16,6 +17,7 @@ const TABS = [
 ];
 
 export default function App() {
+  const [mode, setMode] = useState(() => (window.location.hash === "#analysis" ? "analysis" : "review"));
   const [dataset, setDataset] = useState(null);
   const [tab, setTab] = useState("overview");
   const [health, setHealth] = useState(null);
@@ -26,6 +28,11 @@ export default function App() {
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth({ status: "down" }));
   }, []);
+
+  function switchMode(next) {
+    setMode(next);
+    window.location.hash = next;
+  }
 
   function open(ds) {
     setDataset(ds);
@@ -42,7 +49,11 @@ export default function App() {
           <Logo />
           <span>DataSage<b> AI</b></span>
         </button>
-        {dataset && (
+        <nav className="modes" aria-label="Sections">
+          <button className={mode === "review" ? "mode active" : "mode"} onClick={() => switchMode("review")}>BIN রিভিউ</button>
+          <button className={mode === "analysis" ? "mode active" : "mode"} onClick={() => switchMode("analysis")}>ডেটা বিশ্লেষণ</button>
+        </nav>
+        {mode === "analysis" && dataset && (
           <div className="topbar-file">
             <span className="file-name" title={dataset.name}>{dataset.name}</span>
             <button className="btn ghost small" onClick={() => setDataset(null)}>New dataset</button>
@@ -54,7 +65,9 @@ export default function App() {
         <div className="banner error">Cannot reach the DataSage server. Start the backend with <code>python start.py</code>.</div>
       )}
 
-      {!dataset ? (
+      {mode === "review" ? (
+        <Review />
+      ) : !dataset ? (
         <Landing onLoaded={open} />
       ) : (
         <main className="dashboard">
@@ -82,7 +95,7 @@ export default function App() {
       )}
 
       <footer className="footer">
-        DataSage AI · Your file stays on this server's memory and is cleared when it restarts.
+        DataSage AI · আপলোড করা ফাইল শুধু এই সার্ভারের মেমোরিতে থাকে, সার্ভার বন্ধ হলে মুছে যায়।
       </footer>
     </div>
   );

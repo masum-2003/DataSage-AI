@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import ai, analysis
+from . import ai, analysis, review
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_DATASETS = 20
@@ -141,6 +141,73 @@ def ask(dataset_id: str, body: AskRequest) -> dict:
     except ai.AIUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
     return {"answer": answer}
+
+
+# ---------- BIN-wise revenue review (Gazipur Circle-03 workbook) ----------
+
+MAX_REVIEW_UPLOAD_BYTES = 80 * 1024 * 1024
+REVIEW_DIR = Path(__file__).resolve().parents[1] / "data"
+REVIEW: dict[str, review.ReviewData | None] = {"data": None}
+
+
+def _review_status() -> dict:
+    data = REVIEW["data"]
+    if data is None:
+        return {"loaded": False}
+    return {
+        "loaded": True,
+        "source": Path(data.source).name,
+        "sheet": data.sheet,
+        "period": data.period.label,
+        "organizations": len(data.rows),
+        "bins": len(data.by_bin),
+    }
+
+
+def _autoload_review() -> None:
+    """Load the workbook from DATASAGE_REVIEW_FILE or Backend/data/*.xlsx, if present."""
+    candidates = []
+    if os.environ.get("DATASAGE_REVIEW_FILE"):
+        candidates.append(Path(os.environ["DATASAGE_REVIEW_FILE"]))
+    if REVIEW_DIR.is_dir():
+        candidates += sorted(REVIEW_DIR.glob("*.xlsx"))
+    for path in candidates:
+        if path.is_file():
+            try:
+                REVIEW["data"] = review.load(path, os.environ.get("DATASAGE_REVIEW_SHEET", review.DEFAULT_SHEET))
+                return
+            except review.ReviewError:
+                continue
+
+
+_autoload_review()
+
+
+@app.get("/api/review/status")
+def review_status() -> dict:
+    return _review_status()
+
+
+@app.post("/api/review/upload")
+async def review_upload(file: UploadFile = File(...)) -> dict:
+    content = await file.read(MAX_REVIEW_UPLOAD_BYTES + 1)
+    if len(content) > MAX_REVIEW_UPLOAD_BYTES:
+        raise HTTPException(413, "File is larger than 80 MB.")
+    if not (file.filename or "").lower().endswith((".xlsx", ".xlsm")):
+        raise HTTPException(400, "Upload the .xlsx workbook.")
+    try:
+        REVIEW["data"] = review.load(content, review.DEFAULT_SHEET, name=file.filename)
+    except review.ReviewError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return _review_status()
+
+
+@app.get("/api/review/search")
+def review_search(q: str) -> dict:
+    data = REVIEW["data"]
+    if data is None:
+        raise HTTPException(409, "No workbook loaded yet. Upload the Excel file first.")
+    return {"period": data.period.label, **review.search(data, q)}
 
 
 # Serve the built React app (Frontend/dist) when it exists, so one server runs the whole site.

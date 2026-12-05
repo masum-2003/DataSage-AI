@@ -12,6 +12,24 @@ charts it, flags problems, and answers questions about it in plain language usin
 - **Data**: a preview of the first 50 rows.
 - **AI report and Ask AI**: Claude writes a summary report and answers follow-up questions about your data.
 
+## BIN review (Gazipur Circle-03 revenue workbook)
+
+The **BIN রিভিউ** page (the default page) reads the `October-26 (Main File)` sheet of the
+Customs, Excise and VAT, Gazipur Circle-03 revenue workbook. Type a BIN and every entry of
+that organization is shown with its review, written in this fixed format:
+
+> ** 2026-27 অর্থবছরে অক্টোবর/26 মাসে {this month's collection} টাকা এবং 2025-26 অর্থবছরের অক্টোবর/25 মাস {same month last year} টাকা বা ({month growth}%)। গত অর্থবছরের তুলনায় অক্টোবর/26 মাস পর্যন্ত রাজস্ব {ধনাত্নক/ঋনাত্নক} {difference up to the month} টাকা বা ({growth up to the month}%)।
+
+- Values come from columns J, K, O, U and V of the sheet (amounts in thousand Taka),
+  written as "X কোটি Y লক্ষ Z হাজার" with zero parts left out.
+- "ধনাত্নক" when collection up to the month is higher than last year, "ঋনাত্নক" when lower.
+- Partial BINs and organization names show suggestions.
+
+Load the workbook either by uploading it on the page, or by placing the `.xlsx` in
+`Backend/data/` (or setting `DATASAGE_REVIEW_FILE=/path/to/file.xlsx`) before starting the
+server. The workbook holds taxpayer data, so `Backend/data/` and `*.xlsx` are git-ignored:
+never commit it.
+
 ## Project structure
 
 ```
@@ -20,6 +38,7 @@ Backend/            FastAPI server (Python)
   app/main.py       API routes, also serves the built website
   app/analysis.py   pandas profiling, charts data, rule-based findings
   app/ai.py         Claude integration (report + questions)
+  app/review.py     BIN review: reads the revenue workbook, writes the review text
   app/sample_data/  sample sales dataset
 Frontend/           React website (Vite + Recharts)
 ```

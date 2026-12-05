@@ -32,6 +32,13 @@ export const api = {
   group: (id, by, value, agg) => request(`/datasets/${id}/group?${new URLSearchParams({ by, value, agg })}`),
   insights: (id) => request(`/datasets/${id}/insights`, { method: "POST" }),
   ask: (id, question, history) => request(`/datasets/${id}/ask`, json({ question, history })),
+  reviewStatus: () => request("/review/status"),
+  reviewSearch: (q) => request(`/review/search?${new URLSearchParams({ q })}`),
+  reviewUpload(file) {
+    const form = new FormData();
+    form.append("file", file);
+    return request("/review/upload", { method: "POST", body: form });
+  },
 };
 
 export function fmt(value) {
