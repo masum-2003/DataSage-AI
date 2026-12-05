@@ -1,0 +1,11 @@
+node_modules/
+Frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.DS_Store
+# Revenue workbooks contain taxpayer data: never commit them
+Backend/data/
+*.xlsx
