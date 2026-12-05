@@ -77,7 +77,7 @@ export default function Review() {
     <main className="review-page">
       <section className="review-hero">
         <p className="eyebrow">প্রতিষ্ঠানভিত্তিক রাজস্ব রিভিউ</p>
-        <h1>BIN দিয়ে খুঁজুন, রিভিউ পান</h1>
+        <h1>BIN দিয়ে খুঁজুন, <span className="grad-text">রিভিউ পান</span></h1>
         <p className="lead">
           {status?.loaded
             ? <>Customs, Excise ও VAT, গাজীপুর সার্কেল-03 · <b>{status.period}</b> মাসের হিসাব</>
@@ -103,7 +103,7 @@ export default function Review() {
               inputMode="search"
             />
             <button className="btn primary" disabled={busy || !query.trim()}>
-              {busy ? "খোঁজা হচ্ছে…" : "খুঁজুন"}
+              {busy ? <><span className="spinner" aria-hidden="true" /> খোঁজা হচ্ছে</> : "খুঁজুন"}
             </button>
             {suggestions.length > 0 && (
               <ul className="suggest" role="listbox">
@@ -141,6 +141,7 @@ export default function Review() {
             }}
           >
             <input ref={fileInput} type="file" accept=".xlsx,.xlsm" hidden onChange={(e) => upload(e.target.files?.[0])} />
+            <UploadIcon />
             <p className="drop-title">{uploading ? "ফাইল পড়া হচ্ছে…" : "এখানে Excel ফাইল টেনে আনুন বা ক্লিক করুন"}</p>
             <p className="drop-hint">“October-26 (Main File)” শিটটি থেকে তথ্য নেওয়া হবে</p>
           </div>
@@ -149,7 +150,13 @@ export default function Review() {
         {error && <div className="banner error" role="alert">{error}</div>}
       </section>
 
-      {result && <Results result={result} onPick={(bin) => { setQuery(bin); search(bin); }} />}
+      {result && (
+        <Results
+          key={`${result.query}-${result.results.length}-${result.suggestions.length}`}
+          result={result}
+          onPick={(bin) => { setQuery(bin); search(bin); }}
+        />
+      )}
 
       {status?.loaded && (
         <p className="review-source">
@@ -174,8 +181,8 @@ function Results({ result, onPick }) {
             </p>
           </div>
         </header>
-        {result.results.map((row) => (
-          <ReviewCard key={row.row} row={row} period={result.period} />
+        {result.results.map((row, i) => (
+          <ReviewCard key={row.row} row={row} period={result.period} index={i} />
         ))}
       </section>
     );
@@ -203,7 +210,7 @@ function Results({ result, onPick }) {
   );
 }
 
-function ReviewCard({ row, period }) {
+function ReviewCard({ row, period, index = 0 }) {
   const [copied, setCopied] = useState(false);
   const up = row.upto_diff_ly >= 0;
 
@@ -221,7 +228,7 @@ function ReviewCard({ row, period }) {
   const ly = `${month}/${Number(yy) - 1}`;
 
   return (
-    <article className="card review-card">
+    <article className={`card review-card ${up ? "is-up" : "is-down"}`} style={{ "--i": index }}>
       <div className="card-head">
         <div>
           <span className="badge">{row.item || "—"}</span>
@@ -255,6 +262,15 @@ function Figure({ label, value, strong }) {
       <span>{label}</span>
       <b>{value} টাকা</b>
     </div>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg className="drop-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M12 16V4m0 0l-4 4m4-4l4 4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" strokeLinecap="round" />
+    </svg>
   );
 }
 

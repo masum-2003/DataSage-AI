@@ -43,7 +43,7 @@ export default function Landing({ onLoaded }) {
     <main className="landing">
       <section className="hero">
         <p className="eyebrow">AI data analysis</p>
-        <h1>Understand your data in seconds.</h1>
+        <h1>Understand your data <span className="grad-text">in seconds.</span></h1>
         <p className="lead">
           Drop in a CSV or Excel file. DataSage profiles it, charts it, flags what looks wrong,
           and answers your questions about it.

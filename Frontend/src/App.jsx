@@ -44,6 +44,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="bg-orbs" aria-hidden="true"><i /><i /><i /></div>
       <header className="topbar">
         <button className="brand" onClick={() => setDataset(null)} aria-label="DataSage AI home">
           <Logo />
